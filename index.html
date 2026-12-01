@@ -115,6 +115,30 @@
   .apply li { margin: 4px 0; }
   .apply .btn:focus-visible { outline-color: #fff; }
 
+  .cmp-box { margin-top: 6px; }
+  table.cmp { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 14px; line-height: 1.5; }
+  .cmp th, .cmp td { text-align: left; vertical-align: top; padding: 12px 10px; border-bottom: 1px solid var(--line); }
+  .cmp thead th { font-size: 14px; line-height: 1.3; border-bottom: 2px solid var(--ink); }
+  .cmp thead th small { display: block; font-weight: 400; font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .cmp thead th:first-child { width: 19%; }
+  .cmp tbody th { font-weight: 700; }
+  .cmp td { color: var(--muted); }
+  .cmp .ol { background: var(--tint); color: var(--ink); }
+  .cmp thead th.ol { color: var(--blue); border-bottom-color: var(--blue); }
+  .cmp td strong { color: var(--ink); }
+  .cmp .tag { margin-left: 0; vertical-align: 0; }
+  .cmp-note { margin-top: 14px; }
+  @media (max-width: 700px) {
+    table.cmp, .cmp tbody, .cmp tr, .cmp th, .cmp td { display: block; width: auto; }
+    .cmp thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    .cmp tbody tr { border: 1px solid var(--line); border-radius: 6px; margin: 0 0 14px; overflow: hidden; }
+    .cmp tbody th { font-size: 16px; padding: 12px 14px; background: var(--ink); color: #fff; border-bottom: 0; }
+    .cmp td { padding: 10px 14px; }
+    .cmp td:last-child { border-bottom: 0; }
+    .cmp td::before { content: attr(data-label); display: block; font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); margin-bottom: 2px; }
+    .cmp td.ol::before { color: var(--blue); }
+  }
+
   .stack { font-size: 15px; color: var(--muted); margin-top: 18px; }
 
   footer { margin: 56px 0 36px; padding-top: 16px; border-top: 2px solid var(--ink); color: var(--faint); font-size: 13px; line-height: 1.5; }
@@ -148,6 +172,7 @@
     <ul>
       <li><a href="#how">How it works</a></li>
       <li><a href="#built">Built today</a></li>
+      <li><a href="#compare">Compare</a></li>
       <li><a href="#program">Design partners</a></li>
       <li><a href="#trust">Your data</a></li>
       <li><a href="#faq">FAQ</a></li>
@@ -229,6 +254,94 @@
       <p class="muted small" style="margin-top:16px"><strong>Later:</strong> tables and rollups that agents build and maintain from how your data is used, with owner approval.</p>
     </section>
 
+    <section id="compare" aria-labelledby="compare-title">
+      <h2 id="compare-title">How Orelake compares</h2>
+      <p class="h2-lead">Two approaches teams usually consider, and where Orelake differs.</p>
+      <p class="muted small">We compare approaches, not brands. <strong>The usual data stack</strong> is a pipeline tool (for example Fivetran or Airbyte), a cloud warehouse (for example Snowflake or BigQuery), modelling (for example dbt), a BI tool (for example Looker or Metabase), and a data engineer to run it. <strong>A product-analytics tool</strong> is, for example, Amplitude, Mixpanel or PostHog.</p>
+      <div class="cmp-box">
+      <table class="cmp" role="table">
+        <caption class="visually-hidden">Orelake compared with the usual data stack and a product-analytics tool</caption>
+        <thead>
+          <tr role="row">
+            <th scope="col" role="columnheader"><span class="visually-hidden">Topic</span></th>
+            <th scope="col" role="columnheader">The usual data stack<small>Pipeline + warehouse + modelling + BI</small></th>
+            <th scope="col" role="columnheader">A product-analytics tool<small>Event analytics</small></th>
+            <th scope="col" role="columnheader" class="ol">Orelake<small>Early development</small></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr role="row">
+            <th scope="row" role="rowheader">Who designs the schema and tables</th>
+            <td role="cell" data-label="Usual data stack">Your team writes SQL models (for example in dbt) on top of the tables the pipeline loads.</td>
+            <td role="cell" data-label="Product-analytics tool">You choose and instrument the events and properties your app sends. Some tools also capture clicks and page views automatically.</td>
+            <td role="cell" class="ol" data-label="Orelake">You do not model your data first: we set up a simple declared schema for each stream with you. Tables that agents build from usage come later.</td>
+          </tr>
+          <tr role="row">
+            <th scope="row" role="rowheader">What data fits</th>
+            <td role="cell" data-label="Usual data stack">Data from many sources, through large connector catalogs (700+ connectors each, as Fivetran and Airbyte list them).</td>
+            <td role="cell" data-label="Product-analytics tool">Built around product events from your apps. Some tools can also sync other sources, such as Postgres or Stripe.</td>
+            <td role="cell" class="ol" data-label="Orelake">Events over the Kafka protocol (idempotent producers, uncompressed batches for now) and HTTP; OpenTelemetry over HTTP; Debezium CDC (tested with recorded events). Live Postgres CDC and files: <span class="tag">Being built</span>.</td>
+          </tr>
+          <tr role="row">
+            <th scope="row" role="rowheader">Personal data by default</th>
+            <td role="cell" data-label="Usual data stack">Some warehouses can detect sensitive columns on a schedule and mask them through tags and policies you configure (for example Snowflake). You can also create masking policies yourself (for example BigQuery data policies).</td>
+            <td role="cell" data-label="Product-analytics tool">You decide which properties to send, and you can mark sensitive ones as restricted (for example Mixpanel classified data).</td>
+            <td role="cell" class="ol" data-label="Orelake">New fields are masked by default. Detectors for card numbers, IBANs, US social security numbers and secrets. Connecting detection to query masking: <span class="tag">Being built</span>.</td>
+          </tr>
+          <tr role="row">
+            <th scope="row" role="rowheader">Tenant and row policies on every query</th>
+            <td role="cell" data-label="Usual data stack">You create row access policies and attach them to tables and views in the warehouse.</td>
+            <td role="cell" data-label="Product-analytics tool">Access is set with project roles. Some tools add data views that filter what a team sees.</td>
+            <td role="cell" class="ol" data-label="Orelake">Masking and row policies apply to every query. Every query is read-only and scoped to your tenant.</td>
+          </tr>
+          <tr role="row">
+            <th scope="row" role="rowheader">Vendors and contracts</th>
+            <td role="cell" data-label="Usual data stack">Several tools, often from different vendors. Some parts are now combined: dbt Labs announced a merger with Fivetran in October 2025.</td>
+            <td role="cell" data-label="Product-analytics tool">One vendor.</td>
+            <td role="cell" class="ol" data-label="Orelake">One vendor for intake, storage and queries. You keep your BI tool, and you may keep some of your data loaders.</td>
+          </tr>
+          <tr role="row">
+            <th scope="row" role="rowheader">Who you need on the team</th>
+            <td role="cell" data-label="Usual data stack">Someone sets up and maintains the connectors, models and dashboards.</td>
+            <td role="cell" data-label="Product-analytics tool">An engineer to add the SDK and track key events; automatic capture covers some events.</td>
+            <td role="cell" class="ol" data-label="Orelake">Designed for teams with no data team. In the design-partner phase, the founder onboards you and sets up each stream with you.</td>
+          </tr>
+          <tr role="row">
+            <th scope="row" role="rowheader">How you ask questions</th>
+            <td role="cell" data-label="Usual data stack">SQL and BI dashboards. Some warehouses add natural-language questions (for example Snowflake Cortex Analyst).</td>
+            <td role="cell" data-label="Product-analytics tool">Built-in reports such as funnels, retention and flows. Vendors also list AI analysis features.</td>
+            <td role="cell" class="ol" data-label="Orelake">Plain-language questions compiled to SQL that runs with your permissions, a SQL workbench, and BI connections: <span class="tag">Being built</span>.</td>
+          </tr>
+          <tr role="row">
+            <th scope="row" role="rowheader">Open format and lock-in</th>
+            <td role="cell" data-label="Usual data stack">Depends on the warehouse. Some can store Apache Iceberg tables that other engines read.</td>
+            <td role="cell" data-label="Product-analytics tool">Raw-data export to your own warehouse or storage is offered (for example Mixpanel Data Pipelines, a paid add-on on Growth and Enterprise plans).</td>
+            <td role="cell" class="ol" data-label="Orelake">Stored in Apache Iceberg, an open table format that other engines can read, designed so your data is not locked in. Read access from your own engines: <span class="tag">Being built</span>.</td>
+          </tr>
+          <tr role="row">
+            <th scope="row" role="rowheader">How you are billed</th>
+            <td role="cell" data-label="Usual data stack">The sum of each tool's own pricing: for example monthly active rows (Fivetran), seats and models built (dbt), users (Metabase), and compute, storage and data transfer (Snowflake).</td>
+            <td role="cell" data-label="Product-analytics tool">Usually by event volume or tracked users (for example Amplitude and Mixpanel).</td>
+            <td role="cell" class="ol" data-label="Orelake">Usage-based, with raw data ingested as the main meter; no public price list yet.</td>
+          </tr>
+          <tr role="row">
+            <th scope="row" role="rowheader">Time to first answer</th>
+            <td role="cell" data-label="Usual data stack">After the connectors, warehouse, models and dashboards are set up.</td>
+            <td role="cell" data-label="Product-analytics tool">After events are instrumented in your app. Automatic capture can start some reports sooner.</td>
+            <td role="cell" class="ol" data-label="Orelake">After a hosted environment is ready and each stream's schema is set up with you. There is no hosted environment, workbench or BI connection yet. Plain-language answers, the SQL workbench and BI connections: <span class="tag">Being built</span>.</td>
+          </tr>
+          <tr role="row">
+            <th scope="row" role="rowheader">Maturity today</th>
+            <td role="cell" data-label="Usual data stack"><strong>Stronger today.</strong> Mature, production-proven tools with large connector catalogs. Vendors publish security reports (for example Metabase lists SOC 2 Type II).</td>
+            <td role="cell" data-label="Product-analytics tool"><strong>Stronger today.</strong> Mature products with many built-in reports. Vendors publish security reports (for example Mixpanel lists SOC 2 Type II).</td>
+            <td role="cell" class="ol" data-label="Orelake">Early development. First versions tested on our own stack. No customers yet and no security certification.</td>
+          </tr>
+        </tbody>
+      </table>
+      </div>
+      <p class="muted small cmp-note">Where the alternatives are stronger today: they are mature and production-proven, they have large connector catalogs and built-in reports, and their vendors publish security reports. Orelake is in early development and has none of these yet. Fivetran, Airbyte, Snowflake, BigQuery, dbt, Looker, Metabase, Amplitude, Mixpanel and PostHog are trademarks of their owners and are named only as examples of a category. The comparison describes the typical setup as of November 2026, from each vendor's public documentation and our own description of the category.</p>
+    </section>
+
     <section id="program" aria-labelledby="program-title">
       <h2 id="program-title">Design partner program</h2>
       <p class="h2-lead">Bring a real workload. Shape what we build.</p>
@@ -271,7 +384,7 @@
         <dt>Open format</dt>
         <dd>Your data is stored in an open table format (Apache Iceberg) that other engines can read. It is designed so your data is not locked in. Read access from your own engines is being built. It opens first for tables with no plaintext personal data.</dd>
         <dt>New fields masked by default</dt>
-        <dd>New fields are masked by default. Detectors check every new field for card numbers, IBANs, US social security numbers and secrets. Other personal data, such as names, addresses and phone numbers, is not detected yet; owner policies cover it. The rule that releases a field after 7 days with no hit, or after its owner clears it, is built. Connecting it to the query service is next.</dd>
+        <dd>New fields are masked by default. Detectors check every new field for card numbers, IBANs, US social security numbers and secrets. Other personal data, such as names, addresses and phone numbers, is not detected yet. The rule that releases a field after 7 days with no hit, or after its owner clears it, is built. Connecting it to the query service is next.</dd>
         <dt>Tenant isolation, tested</dt>
         <dd>Each tenant's data is kept apart, with tenant checks enforced in the database. On our test stack, an automated cross-tenant test suite of 177 attack probes (path reads, table-creation tricks, export commands and tenant-ID swaps) found no way in.</dd>
         <dt>Read-only, guarded queries</dt>
