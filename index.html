@@ -4,77 +4,333 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Orelake: send raw data, ask anything</title>
-<meta name="description" content="Orelake is a data platform in early development. Send raw data; it builds the tables and rollups from how the data is used, and answers questions in one place.">
+<meta name="description" content="Orelake is a managed data platform in early development, for teams that have data but no data team. First versions of the ingest and guardrail layers are built and tested on our own stack. We are looking for our first design partners.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230b4fd6'/%3E%3Ctext x='16' y='23' text-anchor='middle' font-family='Helvetica,Arial,sans-serif' font-weight='700' font-size='20' fill='white'%3EO%3C/text%3E%3C/svg%3E">
 <style>
-  :root { --bg: #ffffff; --ink: #111111; --muted: #555555; --faint: #8a8a8a; --line: #dcdcdc; --blue: #0b4fd6; --tint: #f1f5fd; }
+  :root {
+    --bg: #ffffff; --ink: #111111; --muted: #555555; --faint: #6b6b6b;
+    --line: #dcdcdc; --blue: #0b4fd6; --blue-dark: #0a43b8; --tint: #f1f5fd;
+  }
   * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
   body {
     margin: 0; background: var(--bg); color: var(--ink);
-    font: 17px/1.65 Georgia, "Times New Roman", serif;
+    font: 17px/1.6 "Helvetica Neue", Helvetica, Arial, sans-serif;
+    overflow-wrap: break-word;
   }
-  .wrap { max-width: 720px; margin: 0 auto; padding: 0 20px; }
-  header { padding: 26px 0 18px; display: flex; align-items: baseline; justify-content: space-between; gap: 16px; border-bottom: 2px solid var(--ink); }
-  .brand { font: 700 22px/1 Helvetica, Arial, sans-serif; letter-spacing: -0.01em; }
-  .brand b { color: var(--blue); }
-  .status { font: 13px/1 Helvetica, Arial, sans-serif; color: var(--muted); white-space: nowrap; }
-  .hero { padding: 56px 0 28px; }
-  h1 { font: 700 clamp(34px, 6.5vw, 52px)/1.08 Helvetica, Arial, sans-serif; letter-spacing: -0.025em; margin: 0 0 22px; }
-  h1 span { color: var(--blue); }
-  .lede { font-size: 20px; color: var(--ink); margin: 0; }
-  h2 { font: 700 13px/1.2 Helvetica, Arial, sans-serif; text-transform: uppercase; letter-spacing: 0.1em; color: var(--blue); margin: 48px 0 12px; padding-top: 14px; border-top: 1px solid var(--line); }
-  ol.steps { list-style: none; margin: 0; padding: 0; }
-  ol.steps li { display: grid; grid-template-columns: 34px 1fr; gap: 0 8px; padding: 12px 0; border-bottom: 1px solid var(--line); }
-  ol.steps li:last-child { border-bottom: 0; }
-  .num { font: 700 15px/1.75 Helvetica, Arial, sans-serif; color: var(--blue); }
-  ol.steps h3 { font: 700 17px/1.5 Helvetica, Arial, sans-serif; margin: 0; }
-  ol.steps p { margin: 2px 0 0; color: var(--muted); }
-  ul.plain { margin: 0; padding-left: 20px; color: var(--muted); }
-  ul.plain li { margin: 6px 0; }
-  ul.plain strong { color: var(--ink); }
-  .stack { margin: 0; color: var(--ink); font: 15px/1.9 Helvetica, Arial, sans-serif; }
-  .note { color: var(--muted); margin: 10px 0 0; }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 0 20px; }
   a { color: var(--blue); }
-  footer { margin: 56px 0 36px; padding-top: 16px; border-top: 2px solid var(--ink); color: var(--faint); font: 13px/1.5 Helvetica, Arial, sans-serif; }
-  footer span { display: block; }
+  a:hover { color: var(--blue-dark); }
+  :focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
+  .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .skip { position: absolute; left: -9999px; top: 0; background: var(--ink); color: #fff; padding: 8px 12px; z-index: 10; }
+  .skip:focus { left: 12px; top: 12px; }
+
+  header.top { padding: 22px 0 14px; border-bottom: 2px solid var(--ink); display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 16px; }
+  .brand { font-weight: 700; font-size: 22px; line-height: 1; letter-spacing: -0.01em; color: var(--ink); text-decoration: none; }
+  .brand b { color: var(--blue); }
+  .status { font-size: 13px; color: var(--muted); }
+  nav ul { list-style: none; margin: 0; padding: 10px 0 0; display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 14px; }
+  nav a { color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--line); }
+  nav a:hover { color: var(--blue); border-color: var(--blue); }
+
+  .hero { padding: 52px 0 12px; }
+  .eyebrow { font-size: 13px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--blue); margin: 0 0 14px; }
+  h1 { font-weight: 700; font-size: clamp(36px, 8vw, 56px); line-height: 1.05; letter-spacing: -0.03em; margin: 0 0 22px; }
+  h1 span { color: var(--blue); }
+  .lede { font-size: 20px; line-height: 1.5; margin: 0 0 14px; }
+  .sub { color: var(--muted); margin: 0 0 26px; }
+  .cta { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; }
+  .btn { display: inline-block; background: var(--blue); color: #fff; font-weight: 700; text-decoration: none; padding: 14px 22px; border-radius: 4px; }
+  .btn:hover { background: var(--blue-dark); color: #fff; }
+  .btn:focus-visible { outline-color: var(--ink); }
+  .cta .alt { font-size: 15px; }
+
+  section { scroll-margin-top: 16px; }
+  h2 { font-size: 13px; line-height: 1.2; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; color: var(--blue); margin: 56px 0 8px; padding-top: 16px; border-top: 1px solid var(--line); }
+  .h2-lead { font-size: 26px; line-height: 1.25; font-weight: 700; letter-spacing: -0.015em; margin: 0 0 18px; }
+  h3 { font-size: 17px; line-height: 1.4; margin: 0; }
+  p { margin: 0 0 14px; }
+  .muted { color: var(--muted); }
+  .small { font-size: 15px; }
+
+  .sys { display: grid; grid-template-columns: minmax(0, 1fr) 200px; grid-template-rows: repeat(5, auto); gap: 30px 18px; margin: 0; }
+  .flow { display: contents; }
+  .node { grid-column: 1; list-style: none; }
+  .node { position: relative; border: 2px solid var(--ink); border-radius: 8px; padding: 14px 16px 14px 62px; background: var(--bg); }
+  .node:not(:last-child)::after { content: ""; position: absolute; left: 50%; bottom: -26px; width: 2px; height: 18px; background: var(--ink); transform: translateX(-1px); }
+  .node:not(:last-child)::before { content: ""; position: absolute; left: 50%; bottom: -30px; border: 6px solid transparent; border-top: 8px solid var(--ink); transform: translateX(-6px); }
+  .node .ic { position: absolute; left: 14px; top: 14px; width: 34px; height: 34px; }
+  .node .name { display: block; font-size: 18px; font-weight: 700; line-height: 1.3; }
+  .node .what { display: block; color: var(--muted); font-size: 15px; margin-top: 2px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 0; padding: 0; list-style: none; }
+  .chips li { font-size: 13px; line-height: 1.3; border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; background: var(--bg); }
+  .node.src { border-style: solid; border-color: var(--line); background: var(--tint); }
+  .node.core { border-color: var(--blue); }
+  .node.core .name { color: var(--blue); }
+  .node.guard { border-color: var(--blue); background: var(--tint); }
+  .node.guard .name { color: var(--blue); }
+  .node.guard .chips li { border-color: #b9c9ee; }
+  .node.next { border-style: dashed; border-color: var(--blue); }
+  .meter { grid-column: 2; grid-row: 2 / 6; border: 2px solid var(--ink); border-radius: 8px; padding: 14px 14px 16px; background: var(--bg); position: relative; align-self: stretch; border-left: 6px solid var(--ink); }
+  .meter .ic { width: 34px; height: 34px; display: block; margin-bottom: 8px; }
+  .meter .name { display: block; font-size: 18px; font-weight: 700; }
+  .meter .what { display: block; color: var(--muted); font-size: 14px; margin-top: 4px; }
+  .meter ul { margin: 10px 0 0; padding-left: 16px; font-size: 14px; color: var(--muted); }
+  .meter li { margin: 6px 0; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 20px; font-size: 13px; color: var(--muted); margin: 16px 0 0; padding: 0; list-style: none; }
+  .legend li::before { content: ""; display: inline-block; width: 18px; height: 12px; border: 2px solid var(--blue); border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+  .legend li.l-next::before { border-style: dashed; }
+  .tag { display: inline-block; font-size: 12px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--blue); border: 1px solid var(--blue); border-radius: 3px; padding: 1px 6px; margin-left: 6px; vertical-align: 2px; }
+
+  .cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
+  .card { border: 1px solid var(--line); border-radius: 6px; padding: 18px 20px; }
+  .card.built { border-top: 4px solid var(--ink); }
+  .card.next { border-top: 4px solid var(--blue); background: var(--tint); }
+  .card h3 { margin-bottom: 10px; }
+  ul.list { margin: 0; padding-left: 18px; }
+  ul.list li { margin: 8px 0; }
+  ul.list li span { color: var(--muted); }
+
+  .program { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .program > div { padding: 16px 0; border-bottom: 1px solid var(--line); }
+  .program > div:last-child { border-bottom: 0; }
+  .program h3 { margin-bottom: 6px; }
+  .spots { background: var(--tint); border-left: 4px solid var(--blue); padding: 14px 18px; margin: 18px 0 0; }
+
+  dl.trust { margin: 0; }
+  dl.trust dt { font-weight: 700; margin-top: 16px; }
+  dl.trust dd { margin: 4px 0 0; color: var(--muted); }
+
+  details { border-bottom: 1px solid var(--line); padding: 12px 0; }
+  details:first-of-type { border-top: 1px solid var(--line); }
+  summary { cursor: pointer; font-weight: 700; list-style-position: outside; margin-left: 18px; }
+  details p { margin: 8px 0 2px 18px; color: var(--muted); }
+
+  .apply { background: var(--ink); color: #fff; border-radius: 6px; padding: 26px 24px; margin-top: 18px; }
+  .apply h3 { font-size: 22px; margin-bottom: 10px; }
+  .apply p, .apply li { color: #e6e6e6; }
+  .apply a:not(.btn) { color: #fff; }
+  .apply ol { margin: 0 0 20px; padding-left: 20px; }
+  .apply li { margin: 4px 0; }
+  .apply .btn:focus-visible { outline-color: #fff; }
+
+  .stack { font-size: 15px; color: var(--muted); margin-top: 18px; }
+
+  footer { margin: 56px 0 36px; padding-top: 16px; border-top: 2px solid var(--ink); color: var(--faint); font-size: 13px; line-height: 1.5; }
+  footer p { margin: 0 0 4px; }
+  footer a { color: var(--faint); }
+
+  @media (max-width: 640px) {
+    body { font-size: 16px; }
+    .hero { padding-top: 36px; }
+    .lede { font-size: 18px; }
+    .h2-lead { font-size: 22px; }
+    .cols { grid-template-columns: minmax(0, 1fr); }
+    .sys { grid-template-columns: minmax(0, 1fr); }
+    .meter { grid-column: 1; grid-row: auto; border-left-width: 2px; }
+    .node { padding-left: 56px; }
+    .node .ic { left: 12px; }
+    .btn { display: block; text-align: center; width: 100%; }
+    .apply { padding: 22px 18px; }
+  }
+  @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
 </style>
 </head>
 <body>
+<a class="skip" href="#main">Skip to content</a>
 <div class="wrap">
-  <header>
-    <div class="brand">Ore<b>lake</b></div>
-    <div class="status">In development · October 2026</div>
+  <header class="top">
+    <a class="brand" href="#top" aria-label="Orelake home">Ore<b>lake</b></a>
+    <p class="status" style="margin:0">Early development · Design-partner applications open</p>
   </header>
+  <nav aria-label="Sections">
+    <ul>
+      <li><a href="#how">How it works</a></li>
+      <li><a href="#built">Built today</a></li>
+      <li><a href="#program">Design partners</a></li>
+      <li><a href="#trust">Your data</a></li>
+      <li><a href="#faq">FAQ</a></li>
+      <li><a href="#apply">Apply</a></li>
+    </ul>
+  </nav>
 
-  <section class="hero">
-    <h1>Send raw data.<br><span>Ask anything.</span></h1>
-    <p class="lede">Orelake is a data platform for teams that have data but no data team. You send records as they are. Orelake works out the schema, builds and maintains the tables and rollups from how the data is actually used, and answers questions in one place.</p>
-  </section>
+  <main id="main">
+    <section class="hero" id="top" aria-labelledby="hero-title">
+      <p class="eyebrow">For teams with data but no data team</p>
+      <h1 id="hero-title">Send raw data.<br><span>Ask anything.</span></h1>
+      <p class="lede">Orelake is a managed data platform in early development, for teams that have data but no data team. You do not model your data first: we set up a simple declared schema for each stream with you. Orelake stores each acknowledged record once, keeps new fields masked until they are checked, and keeps each customer's data apart.</p>
+      <p class="sub">First versions of the ingest and guardrail layers are built and tested on our own stack. We are fixing known gaps before the first design partner. Plain-language answers come next, and we want to build them with a small number of design partners.</p>
+      <div class="cta">
+        <a class="btn" href="mailto:hello@orelake.com?subject=Design%20partner%3A%20%3Ccompany%3E&amp;body=Hi%20Orelake%2C%0D%0A%0D%0AWe%20would%20like%20to%20apply%20to%20be%20a%20design%20partner.%0D%0A%0D%0ACompany%3A%0D%0AWhat%20data%20we%20send%20today%20%28events%2C%20logs%2C%20database%20changes%2C%20files%29%3A%0D%0AWhere%20it%20lives%20%28Kafka%2C%20Postgres%2C%20S3%2C%20other%29%3A%0D%0ATeam%20size%2C%20and%20who%20works%20with%20data%3A%0D%0AThe%20first%20question%20we%20want%20answered%3A%0D%0A">Apply to be a design partner</a>
+        <a class="alt" href="#built">See what is built today</a>
+      </div>
+    </section>
 
-  <h2>How it is meant to work</h2>
-  <ol class="steps">
-    <li><span class="num">1</span><div><h3>Send</h3><p>Push raw events and records over a Kafka-compatible endpoint or in files. No schema design up front.</p></div></li>
-    <li><span class="num">2</span><div><h3>Shape</h3><p>The system infers schemas, writes open Apache Iceberg tables, and builds rollups from real query patterns, with guardrails on every change.</p></div></li>
-    <li><span class="num">3</span><div><h3>Ask</h3><p>Query in SQL or plain language and get tables, charts and written answers. Reports and sharing come from the same place.</p></div></li>
-  </ol>
+    <section id="how" aria-labelledby="how-title">
+      <h2 id="how-title">How it works</h2>
+      <p class="h2-lead">One platform, from raw records to answers.</p>
+      <figure class="sys" style="padding:0" aria-labelledby="sys-cap">
+        <ol class="flow" role="list" aria-label="Orelake data flow">
+          <li class="node src"><svg class="ic" viewBox="0 0 34 34" aria-hidden="true" focusable="false"><rect x="1" y="1" width="32" height="32" rx="7" fill="#ffffff" stroke="#111111" stroke-width="2"/><circle cx="10" cy="11" r="3" fill="#111111"/><circle cx="10" cy="23" r="3" fill="#111111"/><path d="M15 11h10M15 23h10M21 7l4 4-4 4M21 19l4 4-4 4" fill="none" stroke="#111111" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="name">Your sources</span><span class="what">Apps, services and databases send records. You do not model your data first: each stream gets a simple declared schema that we set up with you.</span>
+            <ul class="chips" aria-label="Ways to send"><li>Kafka protocol</li><li>HTTP</li><li>OpenTelemetry (OTLP/HTTP)</li><li>Debezium CDC</li></ul></li>
+          <li class="node core"><svg class="ic" viewBox="0 0 34 34" aria-hidden="true" focusable="false"><rect x="1" y="1" width="32" height="32" rx="7" fill="#0b4fd6"/><path d="M9 10h16M9 17h16M9 24h16" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round"/><path d="M22 7l4 3-4 3" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="name">Ingest</span><span class="what">Each acknowledged record that matches its stream is stored once, and retries within 24 hours are dropped.</span>
+            <ul class="chips" aria-label="Ingest features"><li>JSON, Avro, Protobuf</li><li>24-hour retry dedupe</li><li>Per-tenant quotas</li></ul></li>
+          <li class="node core"><svg class="ic" viewBox="0 0 34 34" aria-hidden="true" focusable="false"><rect x="1" y="1" width="32" height="32" rx="7" fill="#0b4fd6"/><ellipse cx="17" cy="10" rx="9" ry="3.5" fill="none" stroke="#ffffff" stroke-width="2"/><path d="M8 10v14c0 2 4 3.5 9 3.5s9-1.5 9-3.5V10M8 17c0 2 4 3.5 9 3.5s9-1.5 9-3.5" fill="none" stroke="#ffffff" stroke-width="2"/></svg><span class="name">Raw lake</span><span class="what">Records land in raw tables. For JSON, fields we do not know yet are kept in a raw column. A record that does not match its stream stops the stream, so nothing is lost; a quarantine table for such records is being built.</span>
+            <ul class="chips" aria-label="Raw lake features"><li>Apache Iceberg tables</li><li>Compaction and snapshot expiry</li></ul></li>
+          <li class="node guard"><svg class="ic" viewBox="0 0 34 34" aria-hidden="true" focusable="false"><rect x="1" y="1" width="32" height="32" rx="7" fill="#0b4fd6"/><path d="M17 6l9 3.5v6.5c0 6-4 10-9 12-5-2-9-6-9-12V9.5z" fill="none" stroke="#ffffff" stroke-width="2" stroke-linejoin="round"/><path d="M13 17l3 3 5-6" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="name">Guardrails</span><span class="what">New fields are masked by default. Detectors check each new field for card numbers, IBANs, US social security numbers and secrets. Every query is read-only and scoped to your tenant.</span>
+            <ul class="chips" aria-label="Guardrails"><li>New fields masked</li><li>Tenant isolation</li><li>Masking and row policies</li><li>Query budgets and approvals</li></ul></li>
+          <li class="node next"><svg class="ic" viewBox="0 0 34 34" aria-hidden="true" focusable="false"><rect x="2" y="2" width="30" height="30" rx="7" fill="#ffffff" stroke="#0b4fd6" stroke-width="2" stroke-dasharray="4 3"/><path d="M9 11h16v10H16l-5 4v-4H9z" fill="none" stroke="#0b4fd6" stroke-width="2" stroke-linejoin="round"/></svg><span class="name">Answer <span class="tag">Being built</span></span><span class="what">Ask in plain language. Orelake picks the metric, compiles it to SQL, runs it with your permissions and shows the SQL it ran.</span>
+            <ul class="chips" aria-label="Answer surfaces"><li>Plain-language questions</li><li>SQL workbench</li><li>BI tools</li></ul></li>
+        </ol>
+        <div class="meter"><svg class="ic" viewBox="0 0 34 34" aria-hidden="true" focusable="false"><rect x="1" y="1" width="32" height="32" rx="7" fill="#111111"/><path d="M8 22a9 9 0 0 1 18 0" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round"/><path d="M17 22l5-6" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round"/><circle cx="17" cy="22" r="2" fill="#ffffff"/></svg><span class="name">Usage meter</span><span class="what">Measures each tenant's usage from intake to query.</span>
+          <ul><li>Same billable bytes counted for JSON, Avro or Protobuf.</li><li>Query scans counted per tenant.</li><li>Reconciled each day against the files actually stored.</li></ul></div>
+        <figcaption id="sys-cap" class="visually-hidden">How Orelake works: your sources send records to Ingest, which stores each acknowledged record once in the Raw lake. Guardrails mask new fields by default, keep tenants apart and check every query. Answer, being built, turns questions into SQL. The Usage meter measures usage from intake to query.</figcaption>
+      </figure>
+      <ul class="legend" aria-label="Legend"><li>Built: first version, tested on our own stack</li><li class="l-next">Being built</li></ul>
+      <p class="muted small" style="margin-top:16px">The data path is written in Rust, for speed and memory safety, and the design aims to keep the cost per terabyte low.</p>
+    </section>
 
-  <h2>What we are building on</h2>
-  <p class="stack">Rust · Apache Arrow · Apache DataFusion · Apache Iceberg · Parquet · S3-compatible storage · Kafka protocol</p>
-  <p class="note">Open formats throughout: your data stays in Iceberg tables you can read with other engines.</p>
+    <section id="built" aria-labelledby="built-title">
+      <h2 id="built-title">Built today, shaped next</h2>
+      <p class="h2-lead">What exists, and what design partners help us finish.</p>
+      <p class="muted small">"Built" means merged into our codebase and tested on our own stack with public and generated data. No customer data has run through it yet.</p>
+      <div class="cols">
+        <div class="card built">
+          <h3>Built and tested</h3>
+          <ul class="list">
+            <li>Ingest over the Kafka protocol (produce, idempotent producers, uncompressed batches for now), HTTP, and OpenTelemetry over HTTP (OTLP/HTTP): logs, traces and metrics.</li>
+            <li>JSON, Avro and Protobuf, with nested types.</li>
+            <li>Each acknowledged record is stored once, and retries within 24 hours are dropped. <span>Tested by killing the gateway and the publisher many times under load, and by replaying retries.</span></li>
+            <li>A change-data-capture (CDC) format with a Debezium adapter. <span>Tested with recorded insert, update and delete events.</span></li>
+            <li>Raw tables in Apache Iceberg, with automatic table maintenance (compaction and snapshot expiry).</li>
+            <li>Tenant isolation, with tenant checks enforced in the database. <span>An automated cross-tenant test suite of 177 attack probes found no way in.</span></li>
+            <li>Detectors for card numbers, IBANs, US social security numbers and secrets on every new field. New fields are masked by default.</li>
+            <li>Masking and row policies on every query. Only read-only SQL can run.</li>
+            <li>Query admission (first version): cost estimates, lanes, per-tenant budgets and admin approvals.</li>
+            <li>Per-tenant ingest quotas.</li>
+            <li>Usage metering that counts the same billable bytes whether you send JSON, Avro or Protobuf, reconciled each day against the files actually stored.</li>
+          </ul>
+          <p class="muted small" style="margin:12px 0 0">Tested on our own stack; some known limits are still open and we share them with each design partner.</p>
+        </div>
+        <div class="card next">
+          <h3>Being built for the design-partner phase</h3>
+          <ul class="list">
+            <li><strong>Answer:</strong> questions in plain language, compiled to SQL that runs with your permissions.</li>
+            <li><strong>Workbench:</strong> a SQL editor, Ask, and a usage meter with owner approvals.</li>
+            <li><strong>BI connections:</strong> a Postgres-compatible endpoint and Arrow Flight SQL.</li>
+            <li><strong>More sources (planned):</strong> live Postgres CDC, and new CSV, JSON and Parquet files from S3.</li>
+            <li><strong>dbt migration:</strong> a report of how much of a dbt project translates is built; running the models comes in a later phase.</li>
+            <li><strong>Outside engines:</strong> read access to your tables from your own tools.</li>
+            <li><strong>Erasure:</strong> per-person deletion by crypto-shredding, wired into the write path and the production key service.</li>
+          </ul>
+        </div>
+      </div>
+      <p class="muted small" style="margin-top:16px"><strong>Later:</strong> tables and rollups that agents build and maintain from how your data is used, with owner approval.</p>
+    </section>
 
-  <h2>Where we are</h2>
-  <ul class="plain">
-    <li><strong>Now:</strong> foundation work. Build and test tooling, a local stack, a first write-and-query path through Iceberg, and benchmark and correctness harnesses.</li>
-    <li><strong>Next:</strong> ingest, ask and guardrails: the first version someone outside the team can try.</li>
-    <li><strong>Not yet:</strong> there is no product to sign up for today. This page will say so when there is.</li>
-  </ul>
+    <section id="program" aria-labelledby="program-title">
+      <h2 id="program-title">Design partner program</h2>
+      <p class="h2-lead">Bring a real workload. Shape what we build.</p>
+      <div class="program">
+        <div>
+          <h3>Who it fits</h3>
+          <ul class="list">
+            <li>B2B SaaS and product teams with event or application data in Kafka, Postgres or files (Postgres and file sources are being built).</li>
+            <li>Teams with no dedicated data team, or one person who does data part-time.</li>
+            <li>Teams with real questions they cannot answer quickly today.</li>
+            <li>Teams that are comfortable with early software and direct feedback.</li>
+          </ul>
+          <p class="muted small" style="margin-top:10px">It is not a fit yet if you need a security certification before a pilot, or a finished product this month.</p>
+        </div>
+        <div>
+          <h3>What you get</h3>
+          <ul class="list">
+            <li>Hands-on onboarding by the founder.</li>
+            <li>A direct line to the founder.</li>
+            <li>Real influence on the roadmap: your workload sets what we build next.</li>
+            <li>Early pricing, agreed with each partner.</li>
+          </ul>
+        </div>
+        <div>
+          <h3>What we ask</h3>
+          <ul class="list">
+            <li>A real workload, with a scope we agree in writing.</li>
+            <li>A 30-minute feedback call each week.</li>
+            <li>Permission to learn from how you use the product.</li>
+          </ul>
+        </div>
+      </div>
+      <p class="spots">We will take a small number of design partners, so each one gets real attention.</p>
+    </section>
 
-  <h2>Contact</h2>
-  <p>Questions or interest in early access: <a href="mailto:hello@orelake.com">hello@orelake.com</a></p>
+    <section id="trust" aria-labelledby="trust-title">
+      <h2 id="trust-title">Trust and data handling</h2>
+      <p class="h2-lead">What we do with your data, and what is not done yet.</p>
+      <dl class="trust">
+        <dt>Open format</dt>
+        <dd>Your data is stored in an open table format (Apache Iceberg) that other engines can read. It is designed so your data is not locked in. Read access from your own engines is being built. It opens first for tables with no plaintext personal data.</dd>
+        <dt>New fields masked by default</dt>
+        <dd>New fields are masked by default. Detectors check every new field for card numbers, IBANs, US social security numbers and secrets. Other personal data, such as names, addresses and phone numbers, is not detected yet; owner policies cover it. The rule that releases a field after 7 days with no hit, or after its owner clears it, is built. Connecting it to the query service is next.</dd>
+        <dt>Tenant isolation, tested</dt>
+        <dd>Each tenant's data is kept apart, with tenant checks enforced in the database. On our test stack, an automated cross-tenant test suite of 177 attack probes (path reads, table-creation tricks, export commands and tenant-ID swaps) found no way in.</dd>
+        <dt>Read-only, guarded queries</dt>
+        <dd>Only read-only SQL can run. Masking and row policies apply to every query, and each tenant has its own query log. Values typed into a query are not yet masked in the query log.</dd>
+        <dt>Deletion</dt>
+        <dd>Per-person deletion by crypto-shredding is in progress. The foundation is built and tested: person IDs are replaced by tokens, and each person's direct identifiers are encrypted with that person's own key. The design makes them unreadable when the key is destroyed. Connecting it to the write path and to the production key service is next, and its legal review is not done yet.</dd>
+        <dt>Certifications</dt>
+        <dd>We do not have a security certification today. We will tell you which controls are in place and which are not.</dd>
+      </dl>
+    </section>
+
+    <section id="faq" aria-labelledby="faq-title">
+      <h2 id="faq-title">FAQ</h2>
+      <details>
+        <summary>Can I use Orelake today?</summary>
+        <p>Not yet. Design partners get early access when the first hosted environment is ready, with us beside them.</p>
+      </details>
+      <details>
+        <summary>What does it cost?</summary>
+        <p>There is no public price list yet. We agree early pricing with each design partner.</p>
+      </details>
+      <details>
+        <summary>Who runs Orelake?</summary>
+        <p>We will. Orelake is a managed product: we will run the platform for you, and you will send data and use it.</p>
+      </details>
+      <details>
+        <summary>Does my data go to an AI model?</summary>
+        <p>Answer, which is being built, will call a large language model. A policy check is already built for these calls. It refuses calls that carry query result rows or personal data it detects (such as card numbers, SSNs, IBANs and emails), and it logs each decision. Samples sent to the model are masked first.</p>
+      </details>
+      <details>
+        <summary>What happens before my real data comes in?</summary>
+        <p>We will agree in writing on the data scope and terms. Then we will run security checks and a restore drill before your real data comes in.</p>
+      </details>
+      <details>
+        <summary>Do you have customers already?</summary>
+        <p>No. You would be one of our first design partners.</p>
+      </details>
+    </section>
+
+    <section id="apply" aria-labelledby="apply-title">
+      <h2 id="apply-title">Apply</h2>
+      <div class="apply">
+        <h3>Apply to be a design partner</h3>
+        <p>Send us one email. Tell us:</p>
+        <ol>
+          <li>What data you send today.</li>
+          <li>Where it lives (Kafka, Postgres, S3 or another place).</li>
+          <li>Your team size, and who works with data.</li>
+          <li>The first question you want answered.</li>
+        </ol>
+        <p><a class="btn" href="mailto:hello@orelake.com?subject=Design%20partner%3A%20%3Ccompany%3E&amp;body=Hi%20Orelake%2C%0D%0A%0D%0AWe%20would%20like%20to%20apply%20to%20be%20a%20design%20partner.%0D%0A%0D%0ACompany%3A%0D%0AWhat%20data%20we%20send%20today%20%28events%2C%20logs%2C%20database%20changes%2C%20files%29%3A%0D%0AWhere%20it%20lives%20%28Kafka%2C%20Postgres%2C%20S3%2C%20other%29%3A%0D%0ATeam%20size%2C%20and%20who%20works%20with%20data%3A%0D%0AThe%20first%20question%20we%20want%20answered%3A%0D%0A">Apply to be a design partner</a></p>
+        <p class="small" style="margin:0">Or write to <a href="mailto:hello@orelake.com">hello@orelake.com</a> with the subject "Design partner: your company".</p>
+      </div>
+    </section>
+  </main>
 
   <footer>
-    <span>© 2026 Orelake</span>
-    <span>Apache, Arrow, DataFusion, Iceberg, Parquet and Kafka are trademarks of the Apache Software Foundation.</span>
+    <p>© 2026 Orelake · <a href="mailto:hello@orelake.com">hello@orelake.com</a></p>
+    <p>Apache, Apache Iceberg, Apache Kafka and Arrow Flight are trademarks of the Apache Software Foundation. Debezium and OpenTelemetry are trademarks of their owners.</p>
   </footer>
 </div>
 </body>
