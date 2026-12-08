@@ -214,7 +214,7 @@
             <ul class="chips" aria-label="Ways to send"><li>Kafka protocol</li><li>HTTP</li><li>OpenTelemetry (OTLP/HTTP)</li><li>Debezium CDC</li></ul></li>
           <li class="node core"><svg class="ic" viewBox="0 0 34 34" aria-hidden="true" focusable="false"><rect x="1" y="1" width="32" height="32" rx="7" fill="#0b4fd6"/><path d="M9 10h16M9 17h16M9 24h16" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round"/><path d="M22 7l4 3-4 3" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="name">Ingest</span><span class="what">Each acknowledged record that matches its stream is stored once, and retries within 24 hours are dropped.</span>
             <ul class="chips" aria-label="Ingest features"><li>JSON, Avro, Protobuf</li><li>24-hour retry dedupe</li><li>Per-tenant quotas</li></ul></li>
-          <li class="node core"><svg class="ic" viewBox="0 0 34 34" aria-hidden="true" focusable="false"><rect x="1" y="1" width="32" height="32" rx="7" fill="#0b4fd6"/><ellipse cx="17" cy="10" rx="9" ry="3.5" fill="none" stroke="#ffffff" stroke-width="2"/><path d="M8 10v14c0 2 4 3.5 9 3.5s9-1.5 9-3.5V10M8 17c0 2 4 3.5 9 3.5s9-1.5 9-3.5" fill="none" stroke="#ffffff" stroke-width="2"/></svg><span class="name">Raw lake</span><span class="what">Records land in raw tables. For JSON, fields we do not know yet are kept in a raw column. A record that does not match its stream stops the stream, so nothing is lost; a quarantine table for such records is being built.</span>
+          <li class="node core"><svg class="ic" viewBox="0 0 34 34" aria-hidden="true" focusable="false"><rect x="1" y="1" width="32" height="32" rx="7" fill="#0b4fd6"/><ellipse cx="17" cy="10" rx="9" ry="3.5" fill="none" stroke="#ffffff" stroke-width="2"/><path d="M8 10v14c0 2 4 3.5 9 3.5s9-1.5 9-3.5V10M8 17c0 2 4 3.5 9 3.5s9-1.5 9-3.5" fill="none" stroke="#ffffff" stroke-width="2"/></svg><span class="name">Raw lake</span><span class="what">Records land in raw tables. For JSON, fields we do not know yet are kept in a raw column. A Kafka record sent without a producer id goes to the stream's quarantine table. A record that does not match its stream's schema stops the stream, so nothing is lost.</span>
             <ul class="chips" aria-label="Raw lake features"><li>Apache Iceberg tables</li><li>Compaction and snapshot expiry</li></ul></li>
           <li class="node guard"><svg class="ic" viewBox="0 0 34 34" aria-hidden="true" focusable="false"><rect x="1" y="1" width="32" height="32" rx="7" fill="#0b4fd6"/><path d="M17 6l9 3.5v6.5c0 6-4 10-9 12-5-2-9-6-9-12V9.5z" fill="none" stroke="#ffffff" stroke-width="2" stroke-linejoin="round"/><path d="M13 17l3 3 5-6" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="name">Guardrails</span><span class="what">New fields are masked by default. Detectors check each new field for card numbers, IBANs, US social security numbers and secrets. Every query is read-only and scoped to your tenant.</span>
             <ul class="chips" aria-label="Guardrails"><li>New fields masked</li><li>Tenant isolation</li><li>Masking and row policies</li><li>Query budgets and approvals</li></ul></li>
@@ -242,9 +242,11 @@
             <li>Each acknowledged record is stored once, and retries within 24 hours are dropped. <span>Tested by killing the gateway and the publisher many times under load, and by replaying retries.</span></li>
             <li>A change-data-capture (CDC) format with a Debezium adapter. <span>Tested with recorded insert, update and delete events.</span></li>
             <li>Raw tables in Apache Iceberg, with automatic table maintenance (compaction and snapshot expiry).</li>
+            <li>A quarantine table for each stream, for Kafka records sent without a producer id. <span>Tested by killing the publisher at each commit point and counting every record with DuckDB.</span></li>
             <li>Tenant isolation, with tenant checks enforced in the database. <span>An automated cross-tenant test suite of 177 attack probes found no way in.</span></li>
             <li>Detectors for card numbers, IBANs, US social security numbers and secrets on every new field. New fields are masked by default.</li>
-            <li>Masking and row policies on every query. Only read-only SQL can run.</li>
+            <li>Masking and row policies on every query, including the fields the detectors find. Only read-only SQL can run.</li>
+            <li>SQL over Arrow Flight SQL.</li>
             <li>Query admission (first version): cost estimates, lanes, per-tenant budgets and admin approvals.</li>
             <li>Per-tenant ingest quotas.</li>
             <li>Usage metering that counts the same billable bytes whether you send JSON, Avro or Protobuf, reconciled each day against the files actually stored.</li>
@@ -256,7 +258,7 @@
           <ul class="list">
             <li><strong>Answer:</strong> questions in plain language, compiled to SQL that runs with your permissions.</li>
             <li><strong>Workbench:</strong> a SQL editor, Ask, and a usage meter with owner approvals.</li>
-            <li><strong>BI connections:</strong> a Postgres-compatible endpoint and Arrow Flight SQL.</li>
+            <li><strong>BI connections:</strong> a Postgres-compatible endpoint for BI tools.</li>
             <li><strong>More sources (planned):</strong> live Postgres CDC, and new CSV, JSON and Parquet files from S3.</li>
             <li><strong>dbt migration:</strong> a report of how much of a dbt project translates is built; running the models comes in a later phase.</li>
             <li><strong>Outside engines:</strong> read access to your tables from your own tools.</li>
@@ -299,7 +301,7 @@
             <th scope="row" role="rowheader">Personal data by default</th>
             <td role="cell" data-label="Usual data stack">Some warehouses can detect sensitive columns on a schedule and mask them through tags and policies you configure (for example Snowflake). You can also create masking policies yourself (for example BigQuery data policies).</td>
             <td role="cell" data-label="Product-analytics tool">You decide which properties to send, and you can mark sensitive ones as restricted (for example Mixpanel classified data).</td>
-            <td role="cell" class="ol" data-label="Orelake">New fields are masked by default. Detectors for card numbers, IBANs, US social security numbers and secrets. Connecting detection to query masking: <span class="tag">Being built</span>.</td>
+            <td role="cell" class="ol" data-label="Orelake">New fields are masked by default. Detectors for card numbers, IBANs, US social security numbers and secrets, and the fields they find are masked in queries.</td>
           </tr>
           <tr role="row">
             <th scope="row" role="rowheader">Tenant and row policies on every query</th>
@@ -341,7 +343,7 @@
             <th scope="row" role="rowheader">Time to first answer</th>
             <td role="cell" data-label="Usual data stack">After the connectors, warehouse, models and dashboards are set up.</td>
             <td role="cell" data-label="Product-analytics tool">After events are instrumented in your app. Automatic capture can start some reports sooner.</td>
-            <td role="cell" class="ol" data-label="Orelake">After a hosted environment is ready and each stream's schema is set up with you. There is no hosted environment, workbench or BI connection yet. Plain-language answers, the SQL workbench and BI connections: <span class="tag">Being built</span>.</td>
+            <td role="cell" class="ol" data-label="Orelake">After a hosted environment is ready and each stream's schema is set up with you. There is no hosted environment, workbench or BI-tool endpoint yet. Plain-language answers, the SQL workbench and the BI-tool endpoint: <span class="tag">Being built</span>.</td>
           </tr>
           <tr role="row">
             <th scope="row" role="rowheader">Maturity today</th>
@@ -437,6 +439,17 @@
             <li>Permission to learn from how you use the product.</li>
           </ul>
         </div>
+        <div>
+          <h3>How onboarding works</h3>
+          <ul class="list">
+            <li><strong>1. First call.</strong> <span>Your data, your questions, and whether Orelake fits.</span></li>
+            <li><strong>2. Free cost assessment (optional).</strong> <span>For teams on Snowflake or Databricks.</span></li>
+            <li><strong>3. Agreement.</strong> <span>Data scope, data processing terms, and your metric owners' time.</span></li>
+            <li><strong>4. Your environment.</strong> <span>We set up a hosted environment for your data only. It is not ready yet; we confirm its date with you.</span></li>
+            <li><strong>5. Streams and data.</strong> <span>We set up a declared schema for each stream with you, then your sources send records.</span></li>
+            <li><strong>6. First answers.</strong> <span>You query your own data, and we review it with you each week.</span></li>
+          </ul>
+        </div>
       </div>
       <p class="spots">We will take a small number of design partners, so each one gets real attention.</p>
     </section>
@@ -448,11 +461,11 @@
         <dt>Open format</dt>
         <dd>Your data is stored in an open table format (Apache Iceberg) that other engines can read. It is designed so your data is not locked in. Read access from your own engines is being built. It opens first for tables with no plaintext personal data.</dd>
         <dt>New fields masked by default</dt>
-        <dd>New fields are masked by default. Detectors check every new field for card numbers, IBANs, US social security numbers and secrets. Other personal data, such as names, addresses and phone numbers, is not detected yet. The rule that releases a field after 7 days with no hit, or after its owner clears it, is built. Connecting it to the query service is next.</dd>
+        <dd>New fields are masked by default. Detectors check every new field for card numbers, IBANs, US social security numbers and secrets. Other personal data, such as names, addresses and phone numbers, is not detected yet. The rule that releases a field after 7 days with no hit, or after its owner clears it, is built. It is connected to the query service: the fields the detectors find are masked in every query.</dd>
         <dt>Tenant isolation, tested</dt>
         <dd>Each tenant's data is kept apart, with tenant checks enforced in the database. On our test stack, an automated cross-tenant test suite of 177 attack probes (path reads, table-creation tricks, export commands and tenant-ID swaps) found no way in.</dd>
         <dt>Read-only, guarded queries</dt>
-        <dd>Only read-only SQL can run. Masking and row policies apply to every query, and each tenant has its own query log. Values typed into a query are not yet masked in the query log.</dd>
+        <dd>Only read-only SQL can run. Masking and row policies apply to every query, and each tenant has its own query log. Values typed into a query are masked in the query log.</dd>
         <dt>Deletion</dt>
         <dd>Per-person deletion by crypto-shredding is in progress. The foundation is built and tested: person IDs are replaced by tokens, and each person's direct identifiers are encrypted with that person's own key. The design makes them unreadable when the key is destroyed. Connecting it to the write path and to the production key service is next, and its legal review is not done yet.</dd>
         <dt>Certifications</dt>
